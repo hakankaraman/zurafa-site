@@ -37,7 +37,7 @@ p{text-align:justify;hyphens:auto;-webkit-hyphens:auto;margin:0 0 1.1em}
 <style>
 header .wrap{display:flex;align-items:center;gap:24px;min-height:96px;flex-wrap:wrap}
 .logo{display:flex;align-items:center;gap:12px;font-weight:300;font-size:15.5px}
-.logo img{width:30px;height:30px}
+.logo img{width:56px;height:56px}@media(max-width:720px){.logo img{width:44px;height:44px}}
 nav{display:flex;gap:28px;margin-left:auto;flex-wrap:wrap}
 nav a{min-height:44px;display:flex;align-items:center;font-size:14px;color:var(--mut);border-bottom:1px solid transparent}
 nav a:hover,nav a.cur{color:var(--ink)}nav a.cur{border-color:var(--ink)}
@@ -51,10 +51,15 @@ nav a:hover,nav a.cur{color:var(--ink)}nav a.cur{border-color:var(--ink)}
 
 <main>
 <style>
-.hero{display:block;aspect-ratio:16/8;overflow:hidden;background:var(--art)}
-.hero img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 1.2s ease}
-.hero:hover img{transform:scale(1.015)}
-.cap{display:flex;justify-content:space-between;gap:16px;padding-top:12px;font-size:12.5px;color:var(--mut)}
+.hero{position:relative;display:block;aspect-ratio:16/8;overflow:hidden;background:var(--art)}
+.hero a{position:absolute;inset:0;opacity:0;transition:opacity 1.4s ease;pointer-events:none}
+.hero a.on{opacity:1;pointer-events:auto}
+.hero img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.03);transition:transform 7s ease-out}
+.hero a.on img{transform:scale(1)}
+.hctl{display:flex;align-items:center;gap:2px;white-space:nowrap}.hctl button{background:none;border:0;min-width:36px;min-height:36px;font:300 15px Urbanist,sans-serif;color:var(--mut);cursor:pointer}.hctl button:hover{color:var(--ink)}
+.bars{display:flex;gap:6px;margin-top:6px}.bars button{flex:1;background:none;border:0;padding:8px 0;cursor:pointer}.bars button i{display:block;height:1px;background:var(--line)}.bars button.on i{background:var(--ink)}
+#capt:hover{color:var(--ink)}
+.cap{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:6px;font-size:12.5px;color:var(--mut)}
 .intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:48px;padding-block:clamp(64px,10vw,120px)}
 .intro h1{font-size:clamp(24px,2.8vw,34px)}
 .intro p{font-size:15.5px;color:#4a4843;max-width:34em}
@@ -74,8 +79,9 @@ nav a:hover,nav a.cur{color:var(--ink)}nav a.cur{border-color:var(--ink)}
 </style>
 <section class="view" id="v-home">
 <div class="wrap">
-<a class="hero" href="#proje-kuyulu" id="hero"></a>
-<div class="cap"><span id="capt"></span><span id="capc"></span></div>
+<div class="hero" id="hero"></div>
+<div class="bars" id="bars"></div>
+<div class="cap"><a id="capt" href="#projeler"></a><span class="hctl"><button id="hp" aria-label="←">←</button><span id="hn"></span><button id="hx" aria-label="→">→</button></span></div>
 <div class="intro">
 <h1 data-t="intro_h"></h1>
 <div><p data-t="intro_p"></p>
@@ -392,6 +398,30 @@ const route=()=>{
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('cur',a.getAttribute('href')==='#'+(v==='proje'?'projeler':v)));
  window.scrollTo(0,0);
 };
+
+const HERO=[['kuyulu','kuyulu-dis'],['kur-olive','kur-olive-01'],['kosova','hero-kosova'],['cesme','cesme-01'],['kopru','kopru-01'],['troya','hero-troya'],['sanayi','sanayi-01'],['bijuteri','bijuteri-01'],['cantaci','cantaci-01'],['mahya','hero-mahya']];
+let hi=0,hTimer=null,hPause=false;
+const heroEl=document.getElementById('hero');
+const heroRender=()=>{
+ heroEl.innerHTML=HERO.map(([id,f],i)=>{const p=P.find(x=>x.id===id);return `<a href="#proje-${id}" class="${i===hi?'on':''}" tabindex="${i===hi?0:-1}"><img src="img/${f}.jpg" alt="${esc(tx(p,'t'))}" ${i>1?'loading="lazy"':''}></a>`}).join('');
+ document.getElementById('bars').innerHTML=HERO.map((h,i)=>`<button data-i="${i}" class="${i===hi?'on':''}" aria-label="${i+1}"><i></i></button>`).join('');
+ heroShow(hi);
+};
+const heroShow=i=>{
+ hi=(i+HERO.length)%HERO.length;
+ heroEl.querySelectorAll('a').forEach((a,j)=>{a.classList.toggle('on',j===hi);a.tabIndex=j===hi?0:-1});
+ document.querySelectorAll('#bars button').forEach((b,j)=>b.classList.toggle('on',j===hi));
+ const [id]=HERO[hi],p=P.find(x=>x.id===id),c=document.getElementById('capt');
+ c.textContent=tx(p,'t')+' · '+CATS[p.c];c.href='#proje-'+id;
+ document.getElementById('hn').textContent=String(hi+1).padStart(2,'0')+' / '+HERO.length;
+};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const heroStart=()=>{clearInterval(hTimer);if(!reduce)hTimer=setInterval(()=>{if(!hPause&&!document.hidden&&document.getElementById('v-home').classList.contains('on'))heroShow(hi+1)},5500)};
+document.getElementById('hp').onclick=()=>{heroShow(hi-1);heroStart()};
+document.getElementById('hx').onclick=()=>{heroShow(hi+1);heroStart()};
+document.getElementById('bars').addEventListener('click',e=>{const b=e.target.closest('button');if(b){heroShow(+b.dataset.i);heroStart()}});
+heroEl.addEventListener('mouseenter',()=>hPause=true);heroEl.addEventListener('mouseleave',()=>hPause=false);
+heroStart();
 addEventListener('hashchange',route);
 const $=q=>document.querySelectorAll(q);
 const applyLang=()=>{
@@ -407,8 +437,7 @@ const applyLang=()=>{
  document.getElementById('abt').innerHTML=u.about.map(t=>`<p>${t}</p>`).join('');
  document.getElementById('tl').innerHTML=["1994–1996","1996–2004","2002–2010","2013–"].map((y,i)=>`<div><b>${y}</b><span>${u.tl[i]}</span></div>`).join('');
  ['lbp','lbx','lbn'].forEach((id,i)=>document.getElementById(id).textContent=u.lb[i]);
- const k=P.find(p=>p.id==='kuyulu');document.getElementById('hero').innerHTML=pic(k);
- document.getElementById('capt').textContent=tx(k,'t');document.getElementById('capc').textContent=CATS[k.c];
+ heroRender();
  document.getElementById('featured').innerHTML=['kuyulu','kur-olive','455-110','mahya','hamam','kosova'].map(id=>card(P.find(p=>p.id===id))).join('');
  renderList();
  const h=location.hash.slice(1);if(h.startsWith('proje-'))document.getElementById('pdetail').innerHTML=detail(h.slice(6));
